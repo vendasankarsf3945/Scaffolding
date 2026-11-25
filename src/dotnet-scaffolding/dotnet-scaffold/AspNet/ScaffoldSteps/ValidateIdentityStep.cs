@@ -259,6 +259,11 @@ internal class ValidateIdentityStep : ScaffoldStep
             if (settings.BlazorScenario)
             {
                 identityLayoutNamespace = $"{projectName}.Components.Layout.MainLayout";
+                if (!_fileSystem.FileExists(Path.Combine(projectDirectory, "Components", "Layout", "MainLayout.razor")) &&
+                    _fileSystem.FileExists(Path.Combine(projectDirectory, "Shared", "MainLayout.razor")))
+                {
+                    identityLayoutNamespace = $"{projectName}.Shared.MainLayout";
+                }
             }
 
             userClassNamespace = $"{projectName}.Data";
@@ -287,7 +292,8 @@ internal class ValidateIdentityStep : ScaffoldStep
                 }
 
                 webAssemblyClientProjectPath = clientProject.Value.ProjectPath;
-                if (!_fileSystem.FileExists(Path.Combine(projectDirectory, "Components", "Layout", "MainLayout.razor")))
+                if (!_fileSystem.FileExists(Path.Combine(projectDirectory, "Components", "Layout", "MainLayout.razor")) &&
+                    !_fileSystem.FileExists(Path.Combine(projectDirectory, "Shared", "MainLayout.razor")))
                 {
                     identityLayoutNamespace = $"{clientProject.Value.RootNamespace}.Layout.MainLayout";
                 }

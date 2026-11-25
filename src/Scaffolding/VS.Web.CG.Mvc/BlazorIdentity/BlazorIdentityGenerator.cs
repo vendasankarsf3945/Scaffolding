@@ -172,11 +172,13 @@ namespace Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Blazor
 
             var rootIdentityNamespace = $"{commandlineModel.RootNamespace}.Components.Account";
             // For WASM/Auto Global Blazor projects, MainLayout lives in the client project (e.g. BlazorApp1.Client).
-            // For Blazor Server projects, it lives directly under Components/Layout/ in the server project.
+            // Server layouts live under Components/Layout/ in modern projects or Shared/ in older Blazor Server projects.
             var mainLayoutInServerProject = Path.Combine(AppInfo.ApplicationBasePath, "Components", "Layout", "MainLayout.razor");
             var layoutNamespace = FileSystem.FileExists(mainLayoutInServerProject)
                 ? $"{commandlineModel.RootNamespace}.Components.Layout.MainLayout"
-                : $"{commandlineModel.RootNamespace}.Client.Layout.MainLayout";
+                : FileSystem.FileExists(Path.Combine(AppInfo.ApplicationBasePath, "Shared", "MainLayout.razor"))
+                    ? $"{commandlineModel.RootNamespace}.Shared.MainLayout"
+                    : $"{commandlineModel.RootNamespace}.Client.Layout.MainLayout";
             var defaultDbContextNamespace = $"{commandlineModel.RootNamespace}.Data";
             var defaultUserNamespace = $"{commandlineModel.RootNamespace}.Data";
             var blazorIdentityModel = new BlazorIdentityModel
@@ -327,7 +329,7 @@ namespace Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Blazor
                 blazorIdentityModel.FilesToGenerate = AllBlazorIdentityFiles.Keys.ToList();
             }
 
-            blazorIdentityModel.BaseOutputPath = Path.Combine(AppInfo.ApplicationBasePath, commandlineModel.RelativeFolderPath);
+            blazorIdentityModel.BaseOutputPath = Path.Combine(AppInfo.ApplicationBasePath, commandlineModel.RelativeFolderPath ?? string.Empty);
             return blazorIdentityModel;
         }
 
@@ -389,6 +391,10 @@ namespace Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Blazor
             foreach (var file in otherFiles)
             {
                 var fileDoc = project.GetDocumentFromName(file.FileName, FileSystem);
+                if (fileDoc is null)
+                {
+                    continue;
+                }
                 await DocumentBuilder.ApplyTextReplacements(file, fileDoc, new CodeChangeOptions(), FileSystem);
                 if (file.FileName.Equals("Routes.razor", StringComparison.OrdinalIgnoreCase) &&
                     FileSystem.FileExists(fileDoc.Name))
@@ -478,8 +484,8 @@ namespace Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Blazor
                     // Files in Pages and Shared folders are Razor components, others are C# files
                     string extension = templateName.StartsWith("Pages", StringComparison.OrdinalIgnoreCase) ||
                                        templateName.StartsWith("Shared", StringComparison.OrdinalIgnoreCase) ? ".razor" : ".cs";
-                    string templateNameWithNamespace = $"{templateModel.BlazorIdentityNamespace}.{templateName}";
-                    string templatePath = StringUtil.ToPath(templateNameWithNamespace, templateModel.BaseOutputPath, ProjectContext.RootNamespace);
+                    string templatePath = Path.Combine(templateModel.BaseOutputPath, "Components", "Account",
+                        templateName.Replace('.', Path.DirectorySeparatorChar));
                     string templatedFilePath = $"{templatePath}{extension}";
                     var folderName = Path.GetDirectoryName(templatedFilePath);
                     if (!FileSystem.DirectoryExists(folderName))

@@ -18,6 +18,7 @@ Outputs the Project Information needed for CodeGeneration to a file.
       $(EvaluateProjectInfoForCodeGenerationDependsOn);
       ResolveReferences;
       ResolveProjectReferences;
+      GenerateMSBuildEditorConfigFile;
     </EvaluateProjectInfoForCodeGenerationDependsOn>
   </PropertyGroup>
 
@@ -41,6 +42,9 @@ Outputs the Project Information needed for CodeGeneration to a file.
                           Platform="$(Platform)"
                           RootNameSpace ="$(RootNamespace)"
                           CompilationItems ="@(Compile)"
+                          AnalyzerItems="@(Analyzer)"
+                          AdditionalFiles="@(AdditionalFiles)"
+                          AnalyzerConfigFiles="@(EditorConfigFiles)"
                           ProjectCapability = "@(ProjectCapability)"
                           TargetDirectory="$(TargetDir)"
                           EmbeddedItems="@(EmbeddedResource)"

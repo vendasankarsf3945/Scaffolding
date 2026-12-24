@@ -5,7 +5,10 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.Build.Utilities;
 using Microsoft.DotNet.Scaffolding.Shared;
+using Microsoft.DotNet.Scaffolding.Shared.ProjectModel;
 using Microsoft.VisualStudio.Web.CodeGeneration.Msbuild;
 using Xunit;
 using Xunit.Abstractions;
@@ -32,6 +35,34 @@ namespace Microsoft.VisualStudio.Web.CodeGeneration.MSBuild
         public ProjectContextWriterTests(ITestOutputHelper outputHelper)
         {
             _outputHelper = outputHelper;
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ProjectContextWriterPreservesSourceGeneratorInputs(bool includeInputs)
+        {
+            using var files = new TemporaryFileProvider();
+            var writer = new ProjectContextWriter
+            {
+                OutputFile = Path.Combine(files.Root, "context.json"),
+                ProjectFullPath = Path.Combine(files.Root, "Test.csproj"),
+                AssemblyFullPath = Path.Combine(files.Root, "Test.dll"),
+                ResolvedReferences = Array.Empty<TaskItem>(),
+                ProjectCapability = Array.Empty<TaskItem>(),
+                ProjectReferences = Array.Empty<TaskItem>(),
+                CompilationItems = Array.Empty<TaskItem>(),
+                EmbeddedItems = Array.Empty<TaskItem>(),
+                AnalyzerItems = includeInputs ? new[] { new TaskItem("generator.dll") } : null,
+                AdditionalFiles = includeInputs ? new[] { new TaskItem("values.txt") } : null,
+                AnalyzerConfigFiles = includeInputs ? new[] { new TaskItem("generator.globalconfig") } : null
+            };
+
+            Assert.True(writer.Execute());
+            var context = JsonSerializer.Deserialize<CommonProjectContext>(File.ReadAllText(writer.OutputFile));
+            Assert.Equal(includeInputs ? new[] { Path.GetFullPath("generator.dll") } : null, context.AnalyzerItems);
+            Assert.Equal(includeInputs ? new[] { Path.GetFullPath("values.txt") } : null, context.AdditionalFiles);
+            Assert.Equal(includeInputs ? new[] { Path.GetFullPath("generator.globalconfig") } : null, context.AnalyzerConfigFiles);
         }
 
         [Fact]

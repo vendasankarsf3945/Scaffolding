@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System;
 using System.Collections.Generic;
 
 namespace Microsoft.DotNet.Scaffolding.Shared.ProjectModel
@@ -98,6 +99,21 @@ namespace Microsoft.DotNet.Scaffolding.Shared.ProjectModel
         /// &lt;Compile Include="" /&gt;
         /// </summary>
         IEnumerable<string> CompilationItems { get; }
+
+        /// <summary>
+        /// Resolved analyzer assemblies, including source generators.
+        /// </summary>
+        IEnumerable<string> AnalyzerItems => Array.Empty<string>();
+
+        /// <summary>
+        /// Additional files supplied to analyzers and source generators.
+        /// </summary>
+        IEnumerable<string> AdditionalFiles => Array.Empty<string>();
+
+        /// <summary>
+        /// Analyzer configuration files supplied by the compiler.
+        /// </summary>
+        IEnumerable<string> AnalyzerConfigFiles => Array.Empty<string>();
 
         /// <summary>
         /// values for 'ProjectCapability' msbuild item for a given project.

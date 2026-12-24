@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection.PortableExecutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.DotNet.Scaffolding.Shared.ProjectModel;
@@ -24,6 +25,7 @@ namespace Microsoft.VisualStudio.Web.CodeGeneration.Utils
         };
 
         private Dictionary<string, AssemblyMetadata> _cache = new Dictionary<string, AssemblyMetadata>();
+        private readonly AnalyzerAssemblyLoader _analyzerAssemblyLoader = new AnalyzerAssemblyLoader();
 
         public RoslynWorkspace(IProjectContext projectInformation,
             string configuration = "debug")
@@ -83,6 +85,7 @@ namespace Microsoft.VisualStudio.Web.CodeGeneration.Utils
                 fullPath);
 
             OnProjectAdded(projectInfo);
+            AddGeneratorInputs(context, projectInfo.Id);
             foreach (var file in context.CompilationItems)
             {
                 var filePath = Path.IsPathRooted(file)
@@ -115,6 +118,48 @@ namespace Microsoft.VisualStudio.Web.CodeGeneration.Utils
             }
 
             return projectInfo.Id;
+        }
+
+        private void AddGeneratorInputs(IProjectContext context, ProjectId projectId)
+        {
+            string ResolvePath(string path) => Path.GetFullPath(
+                Path.IsPathRooted(path) ? path : Path.Combine(Path.GetDirectoryName(context.ProjectFullPath), path));
+
+            var analyzerPaths = (context.AnalyzerItems ?? Array.Empty<string>()).Select(ResolvePath).Distinct().ToArray();
+            foreach (var path in analyzerPaths)
+            {
+                _analyzerAssemblyLoader.AddDependencyLocation(path);
+            }
+
+            foreach (var path in analyzerPaths)
+            {
+                OnAnalyzerReferenceAdded(projectId, new AnalyzerFileReference(path, _analyzerAssemblyLoader));
+            }
+
+            foreach (var path in context.AdditionalFiles ?? Array.Empty<string>())
+            {
+                OnAdditionalDocumentAdded(CreateDocumentInfo(projectId, ResolvePath(path)));
+            }
+
+            foreach (var path in context.AnalyzerConfigFiles ?? Array.Empty<string>())
+            {
+                OnAnalyzerConfigDocumentAdded(CreateDocumentInfo(projectId, ResolvePath(path)));
+            }
+        }
+
+        private static DocumentInfo CreateDocumentInfo(ProjectId projectId, string path)
+        {
+            return DocumentInfo.Create(
+                DocumentId.CreateNewId(projectId),
+                Path.GetFileName(path),
+                filePath: path,
+                loader: new FileTextLoader(path, Encoding.UTF8));
+        }
+
+        protected override void Dispose(bool finalize)
+        {
+            base.Dispose(finalize);
+            _analyzerAssemblyLoader.Dispose();
         }
 
         private void AddSourceFile(PInfo projectInfo, string file)

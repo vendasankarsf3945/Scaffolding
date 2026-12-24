@@ -37,6 +37,12 @@ namespace Microsoft.VisualStudio.Web.CodeGeneration.Msbuild
         [Build.Framework.Required]
         public ITaskItem[] CompilationItems { get; set; }
 
+        public ITaskItem[] AnalyzerItems { get; set; }
+
+        public ITaskItem[] AdditionalFiles { get; set; }
+
+        public ITaskItem[] AnalyzerConfigFiles { get; set; }
+
         [Build.Framework.Required]
         public ITaskItem[] EmbeddedItems { get; set; }
 
@@ -97,6 +103,9 @@ namespace Microsoft.VisualStudio.Web.CodeGeneration.Msbuild
                 CompilationAssemblies = GetCompilationAssemblies(this.ResolvedReferences),
                 ProjectCapabilities = ProjectCapability.Select(i => i.ItemSpec),
                 CompilationItems = this.CompilationItems.Select(i => i.ItemSpec),
+                AnalyzerItems = this.AnalyzerItems?.Select(i => i.GetMetadata("FullPath")),
+                AdditionalFiles = this.AdditionalFiles?.Select(i => i.GetMetadata("FullPath")),
+                AnalyzerConfigFiles = this.AnalyzerConfigFiles?.Select(i => i.GetMetadata("FullPath")),
                 PackageDependencies = ProjectContextHelper.GetPackageDependencies(this.ProjectAssetsFile, this.TargetFramework, this.TargetFrameworkMoniker),
                 Config = this.AssemblyFullPath + ".config",
                 Configuration = this.Configuration,

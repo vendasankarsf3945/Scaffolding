@@ -19,6 +19,16 @@ namespace Microsoft.DotNet.Scaffolding.Shared.ProjectModel
 
         /// <inheritdoc/>
         public IEnumerable<string> CompilationItems { get; set; }
+
+        /// <inheritdoc/>
+        public IEnumerable<string> AnalyzerItems { get; set; }
+
+        /// <inheritdoc/>
+        public IEnumerable<string> AdditionalFiles { get; set; }
+
+        /// <inheritdoc/>
+        public IEnumerable<string> AnalyzerConfigFiles { get; set; }
+
         public IEnumerable<string> ProjectCapabilities { get; set; }
         /// <inheritdoc/>
         public string Config { get; set; }
